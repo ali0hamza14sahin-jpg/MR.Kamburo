@@ -73,40 +73,7 @@ button:hover{filter:brightness(1.08)}
 <p id="mk">T: konuş / camide uyu • Y: sığınak duvarı • H: takviye (3 hak, 12 asker).<br>Bilgisayar: WASD / Ok yürü/sür, Space zıpla/el freni, F tırman, G araca bin/in, V asker komutu (Takip/Sağa/Sola/Dur/Dağıl), B asker ateş (Aç/Kapat), H / O ağır silahlı asker konvoyu çağır, X yumruk at / 6 yumruk modu, E bıçakla / boğaz sık, Sağ Tık/C nişan, Sol Tık ateş/yumruk, Shift koş, R doldur, 1-6 silah, Q dön, P duraklat.<br>Telefon: Sol yarıda yürü, sağ yarıda bak; zıplama ve nişan düğmeleri sağda.<br>Tuşlar tepki vermezse oyun ekranına bir kez tıkla.</p>
 <button id="go">Başla</button></div>
 </div>
-<script>
-window.__showGameError = function(message) {
-  const title = document.getElementById('mt');
-  const body = document.getElementById('mp');
-  const button = document.getElementById('go');
-  const menu = document.getElementById('menu');
-  if (title) title.textContent = 'OYUN YÜKLENEMEDİ';
-  if (body) body.textContent = String(message || 'Bilinmeyen bir hata oluştu');
-  if (button) {
-    button.textContent = 'Sayfayı yenile';
-    button.onclick = function() { location.reload(); };
-  }
-  if (menu) menu.style.display = 'flex';
-};
-window.addEventListener('error', function(event) {
-  if (event && event.target && event.target.tagName === 'SCRIPT') {
-    const src = event.target.src || '';
-    if (src.indexOf('/examples/js/') !== -1) {
-      console.warn('İsteğe bağlı görsel efekt dosyası yüklenemedi:', src);
-      return;
-    }
-    window.__showGameError('Gerekli oyun kütüphanesi yüklenemedi: ' + (src || 'kaynağı belirlenemedi'));
-    return;
-  }
-  const detail = event && event.message ? event.message : 'Beklenmeyen JavaScript hatası';
-  const where = event && event.lineno ? ' (satır ' + event.lineno + ')' : '';
-  window.__showGameError('Oyun hatası: ' + detail + where);
-}, true);
-window.addEventListener('unhandledrejection', function(event) {
-  const reason = event && event.reason;
-  window.__showGameError('İşlem hatası: ' + (reason && reason.message ? reason.message : String(reason || 'Bilinmeyen hata')));
-});
-</script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" onerror="window.__showGameError('Three.js kütüphanesi indirilemedi. İnternet bağlantısını kontrol edip sayfayı yenile.')"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
@@ -114,10 +81,6 @@ window.addEventListener('unhandledrejection', function(event) {
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
 <script>
-if (typeof THREE === 'undefined') {
-  window.__showGameError('Three.js yüklenmedi. İnternet bağlantısını kontrol edip sayfayı yenile.');
-  throw new Error('THREE is not defined');
-}
 const $=i=>document.getElementById(i),g=$('g'),rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0];
 const R=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});R.setPixelRatio(Math.min(devicePixelRatio||1,1.5));R.shadowMap.enabled=true;
 const cv=R.domElement;g.prepend(cv);
@@ -1651,6 +1614,22 @@ ag.setAttribute('position',new THREE.BufferAttribute(apos,3));
 const am=new THREE.PointsMaterial({color:0xffd8a8,size:.08,transparent:true,opacity:.35,depthWrite:false});
 const ap=new THREE.Points(ag,am);S.add(ap);ambPts.push(ap)}
 
+window.addEventListener('error', function(e){
+  try {
+    const el = document.getElementById('msg');
+    if (el) {
+      el.style.opacity = '1';
+      el.textContent = 'Hata: ' + (e.message || 'Beklenmeyen bir hata oluştu');
+    }
+  } catch(_) {}
+});
+if (typeof THREE === 'undefined') {
+  const el = document.getElementById('msg');
+  if (el) {
+    el.style.opacity = '1';
+    el.textContent = 'Three.js (CDN) yüklenemedi. İnternet bağlantınızı veya reklam/içerik engelleyicinizi kontrol edin.';
+  }
+}
 
 const sandbagMat = M({color: 0x8f7d5b, roughness: 0.92});
 const benchWoodMat = M({color: 0x6b3e22, roughness: 0.65});
@@ -1811,40 +1790,13 @@ function drawRadar() {
   rCtx.restore();
 }
 
-let composer=null, grade=null;
-try {
-  if (THREE.EffectComposer && THREE.RenderPass && THREE.UnrealBloomPass && THREE.ShaderPass) {
-    composer=new THREE.EffectComposer(R,new THREE.WebGLRenderTarget(1,1,{encoding:THREE.sRGBEncoding}));
-    composer.addPass(new THREE.RenderPass(S,C));
-    composer.addPass(new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth/2,innerHeight/2),.22,.35,.93));
-    grade=new THREE.ShaderPass({uniforms:{tDiffuse:{value:null},sun:{value:new THREE.Vector2()},k:{value:0}},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:`uniform sampler2D tDiffuse;uniform vec2 sun;uniform float k;varying vec2 v;void main(){vec3 c=texture2D(tDiffuse,v).rgb,r=vec3(0.);vec2 d=(sun-v)/28.,p=v;for(int i=0;i<28;i++){p+=d;r+=max(texture2D(tDiffuse,p).rgb-.9,0.)*(1.-float(i)/28.);}c+=r*vec3(1.,.72,.45)*k*.1;float l=dot(c,vec3(.299,.587,.114));c=mix(vec3(l),c,1.12);c=mix(c*vec3(.93,1.,1.07),c*vec3(1.06,1.,.93),smoothstep(.2,.8,l));c=(c-.5)*1.08+.5;c*=1.-dot(v-.5,v-.5)*.45;gl_FragColor=vec4(c,1.);}`});
-    composer.addPass(grade);
-  } else {
-    console.warn('Görsel efekt eklentileri yüklenmedi; temel çizim modu kullanılacak.');
-  }
-} catch (effectError) {
-  console.warn('Görsel efektler devre dışı bırakıldı:', effectError);
-  composer=null;
-  grade=null;
-}
+const composer=new THREE.EffectComposer(R,new THREE.WebGLRenderTarget(1,1,{encoding:THREE.sRGBEncoding}));composer.addPass(new THREE.RenderPass(S,C));
+composer.addPass(new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth/2,innerHeight/2),.22,.35,.93));
+const grade=new THREE.ShaderPass({uniforms:{tDiffuse:{value:null},sun:{value:new THREE.Vector2()},k:{value:0}},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:`uniform sampler2D tDiffuse;uniform vec2 sun;uniform float k;varying vec2 v;void main(){vec3 c=texture2D(tDiffuse,v).rgb,r=vec3(0.);vec2 d=(sun-v)/28.,p=v;for(int i=0;i<28;i++){p+=d;r+=max(texture2D(tDiffuse,p).rgb-.9,0.)*(1.-float(i)/28.);}c+=r*vec3(1.,.72,.45)*k*.1;float l=dot(c,vec3(.299,.587,.114));c=mix(vec3(l),c,1.12);c=mix(c*vec3(.93,1.,1.07),c*vec3(1.06,1.,.93),smoothstep(.2,.8,l));c=(c-.5)*1.08+.5;c*=1.-dot(v-.5,v-.5)*.45;gl_FragColor=vec4(c,1.);}`});composer.addPass(grade);
 const sv=new THREE.Vector3();let cw=0,ch=0;
-function draw(){
-  if(cw!=cv.clientWidth||ch!=cv.clientHeight){
-    cw=cv.clientWidth;ch=cv.clientHeight;
-    if(composer) composer.setSize(cw,ch);
-    else R.setSize(cw,ch,false);
-  }
-  sv.set(-.78,.19,-.59).multiplyScalar(300).add(C.position).project(C);
-  if(composer&&grade){
-    grade.uniforms.sun.value.set(sv.x*.5+.5,sv.y*.5+.5);
-    grade.uniforms.k.value=sv.z<1?Math.max(0,1-Math.hypot(sv.x,sv.y)*.6):0;
-    composer.render();
-  } else {
-    R.render(S,C);
-  }
-}
+function draw(){if(cw!=cv.clientWidth||ch!=cv.clientHeight){cw=cv.clientWidth;ch=cv.clientHeight;composer.setSize(cw,ch)}sv.set(-.78,.19,-.59).multiplyScalar(300).add(C.position).project(C);grade.uniforms.sun.value.set(sv.x*.5+.5,sv.y*.5+.5);grade.uniforms.k.value=sv.z<1?Math.max(0,1-Math.hypot(sv.x,sv.y)*.6):0;composer.render()}
 let last=0;
-function loop(t){requestAnimationFrame(loop);try{const dt=Math.max(0,Math.min((t-last)/1000,.05));last=t;if(st=='play'){update(dt);for(const ap of ambPts){ap.position.set(P.x,0,P.z);ap.rotation.y+=dt*.03}}if(st=='play')drawRadar();draw()}catch(err){console.error('Oyun döngüsü hatası:',err);if(st=='play')pause();window.__showGameError('Oyun çalışırken hata oluştu: '+(err&&err.message?err.message:String(err)))}}
+function loop(t){requestAnimationFrame(loop);try{const dt=Math.max(0,Math.min((t-last)/1000,.05));last=t;if(st=='play'){update(dt);for(const ap of ambPts){ap.position.set(P.x,0,P.z);ap.rotation.y+=dt*.03}}if(st=='play')drawRadar();draw()}catch(err){if(st=='play')pause();msg('Geçici kare hatası önlendi')}}
 reset();requestAnimationFrame(loop);
 </script>
 </body></html>
